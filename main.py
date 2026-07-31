@@ -10,10 +10,17 @@ menu = [
     {"id": 4, "name": "Pasta Carbonara", "price": 11.99, "description": "Creamy pasta with eggs, cheese, pancetta, and black pepper."},
 ]
 
+# memory storage for orders (for a while)
+orders = []
+next_order_id = 1
+
 class Order(BaseModel):
     customer_name: str
     item_id: int
     quantity: int
+
+class OrderStatusUpdate(BaseModel):
+    status: str
 
 @app.get("/")
 def root():
@@ -25,19 +32,48 @@ def get_menu():
 
 @app.post("/orders")
 def create_order(order: Order):
-    item = next((item for item in menu if item["id"] == order.item_id), None)
+    global next_order_id
     
+    item = next((item for item in menu if item["id"] == order.item_id), None)
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found in the menu.")
     
     total_price = item["price"] * order.quantity
 
-    print(f"New order from {order.customer_name}: {item['name']} x{order.quantity} = {total_price}")
-
-    return {
-        "status": "success",
+    new_order = {
+        "id": next_order_id,
         "customer_name": order.customer_name,
-        "item": item["name"],
+        "item_id": order.item_id,
+        "item_name": item["name"],
         "quantity": order.quantity,
-        "total_price": total_price
+        "total_price": total_price,
+        "status": "pending"
     }
+    orders.append(new_order)
+    next_order_id += 1
+
+    print(f"New order #{new_order['id']} from {new_order['customer_name']}: {new_order['item_name']} x{new_order['quantity']} = {new_order['total_price']}")
+
+    return new_order
+
+@app.get("/orders")
+def get_orders():
+    return orders
+
+@app.put("/orders/{order_id}/status")
+def update_order_status(order_id: int, update: OrderStatusUpdate):
+    order = next((order for order in orders if order["id"] == order_id), None)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    
+    order["status"] = update.status
+    return order
+
+@app.delete("/orders/{order_id}")
+def delete_order(order_id: int):
+    order = next((order for order in orders if order["id"] == order_id), None)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    
+    orders.remove(order)
+    return {"status": "success", "message": f"Order #{order_id} deleted successfully."} 
