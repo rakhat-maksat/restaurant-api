@@ -1,20 +1,25 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from database import engine, SessionLocal, Base
+import models
+
+# создаёт таблицы в базе, если их ещё нет
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
-menu = [
-    {"id": 1, "name": "Margherita Pizza", "price": 8.99, "description": "Classic pizza with tomato sauce, mozzarella cheese, and fresh basil."},
-    {"id": 2, "name": "Caesar Salad", "price": 6.99, "description": "Fresh salad with Caesar dressing and croutons."},
-    {"id": 3, "name": "Burger", "price": 9.99, "description": "Juicy beef burger with lettuce, tomato, and special sauce."},
-    {"id": 4, "name": "Pasta Carbonara", "price": 11.99, "description": "Creamy pasta with eggs, cheese, pancetta, and black pepper."},
-]
+# --- зависимость: открывает сессию с базой на время запроса, потом закрывает ---
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
-# memory storage for orders (for a while)
-orders = []
-next_order_id = 1
-
-class Order(BaseModel):
+# --- схемы для входящих данных (что присылает клиент) ---
+class OrderCreate(BaseModel):
     customer_name: str
     item_id: int
     quantity: int
@@ -22,58 +27,87 @@ class Order(BaseModel):
 class OrderStatusUpdate(BaseModel):
     status: str
 
+class MenuItemCreate(BaseModel):
+    name: str
+    price: float
+    description: str
+
+
 @app.get("/")
 def root():
-    return {'message': 'Restaurant API is running!'}
+    return {"message": "Restaurant API is running!"}
+
+
+# --- MENU ---
 
 @app.get("/menu")
-def get_menu():
-    return menu
+def get_menu(db: Session = Depends(get_db)):
+    return db.query(models.MenuItem).all()
+
+
+@app.post("/menu")
+def add_menu_item(item: MenuItemCreate, db: Session = Depends(get_db)):
+    new_item = models.MenuItem(
+        name=item.name,
+        price=item.price,
+        description=item.description
+    )
+    db.add(new_item)
+    db.commit()
+    db.refresh(new_item)
+    return new_item
+
+
+# --- ORDERS ---
 
 @app.post("/orders")
-def create_order(order: Order):
-    global next_order_id
-    
-    item = next((item for item in menu if item["id"] == order.item_id), None)
+def create_order(order: OrderCreate, db: Session = Depends(get_db)):
+    item = db.query(models.MenuItem).filter(models.MenuItem.id == order.item_id).first()
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found in the menu.")
-    
-    total_price = item["price"] * order.quantity
 
-    new_order = {
-        "id": next_order_id,
-        "customer_name": order.customer_name,
-        "item_id": order.item_id,
-        "item_name": item["name"],
-        "quantity": order.quantity,
-        "total_price": total_price,
-        "status": "pending"
-    }
-    orders.append(new_order)
-    next_order_id += 1
+    total_price = item.price * order.quantity
 
-    print(f"New order #{new_order['id']} from {new_order['customer_name']}: {new_order['item_name']} x{new_order['quantity']} = {new_order['total_price']}")
+    new_order = models.Order(
+        customer_name=order.customer_name,
+        item_id=item.id,
+        item_name=item.name,
+        quantity=order.quantity,
+        total_price=total_price,
+        status="pending"
+    )
+    db.add(new_order)
+    db.commit()
+    db.refresh(new_order)
+
+    print(f"New order #{new_order.id} from {new_order.customer_name}: {new_order.item_name} x{new_order.quantity} = {new_order.total_price}")
 
     return new_order
 
+
 @app.get("/orders")
-def get_orders():
-    return orders
+def get_orders(db: Session = Depends(get_db)):
+    return db.query(models.Order).all()
+
 
 @app.put("/orders/{order_id}/status")
-def update_order_status(order_id: int, update: OrderStatusUpdate):
-    order = next((order for order in orders if order["id"] == order_id), None)
+def update_order_status(order_id: int, update: OrderStatusUpdate, db: Session = Depends(get_db)):
+    order = db.query(models.Order).filter(models.Order.id == order_id).first()
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found.")
-    
-    order["status"] = update.status
+
+    order.status = update.status
+    db.commit()
+    db.refresh(order)
     return order
 
+
 @app.delete("/orders/{order_id}")
-def delete_order(order_id: int):
-    order = next((order for order in orders if order["id"] == order_id), None)
+def delete_order(order_id: int, db: Session = Depends(get_db)):
+    order = db.query(models.Order).filter(models.Order.id == order_id).first()
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found.")
-    
-    orders.remove(order)
-    return {"status": "success", "message": f"Order #{order_id} deleted successfully."} 
+
+    db.delete(order)
+    db.commit()
+    return {"status": "success", "message": f"Order #{order_id} deleted successfully."}
