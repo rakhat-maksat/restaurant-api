@@ -12,16 +12,16 @@ async function loadOrders() {
 
     orders.forEach(order => {
         const orderDiv = document.createElement('div');
+        orderDiv.className = 'order-item';
         orderDiv.innerHTML = `
             <p><strong>Заказ #${order.id}</strong></p>
             <p>Клиент: ${order.customer_name}</p>
             <p>Блюдо: ${order.item_name} x${order.quantity}</p>
             <p>Сумма: $${order.total_price}</p>
-            <p>Статус: <span id="status-${order.id}">${order.status}</span></p>
+            <p>Статус: <span id="status-${order.id}" class="status-${order.status}">${order.status}</span></p>
             <button onclick="updateStatus(${order.id}, 'cooking')">В готовке</button>
             <button onclick="updateStatus(${order.id}, 'delivered')">Доставлено</button>
             <button onclick="updateStatus(${order.id}, 'cancelled')">Отменить</button>
-            <hr>
         `;
         ordersList.appendChild(orderDiv);
     });

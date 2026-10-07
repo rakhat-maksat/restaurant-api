@@ -3,15 +3,15 @@ async function loadMenu() {
     const menu = await response.json();
 
     const menuList = document.getElementById('menu-list');
-    menuList.innerHTML = ''; // очищаем "Загрузка..."
+    menuList.innerHTML = '';
 
     menu.forEach(item => {
         const itemDiv = document.createElement('div');
+        itemDiv.className = 'menu-item';
         itemDiv.innerHTML = `
             <h3>${item.name}</h3>
             <p>${item.description}</p>
-            <p>Цена: $${item.price}</p>
-            <hr>
+            <p class="price">$${item.price}</p>
         `;
         menuList.appendChild(itemDiv);
     });
@@ -20,7 +20,7 @@ async function loadMenu() {
 loadMenu();
 
 document.getElementById('order-form').addEventListener('submit', async function(event) {
-    event.preventDefault(); // чтобы страница не перезагружалась при отправке формы
+    event.preventDefault();
 
     const customerName = document.getElementById('customer-name').value;
     const itemId = parseInt(document.getElementById('item-id').value);
