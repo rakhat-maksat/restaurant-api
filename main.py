@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -9,6 +10,9 @@ import models
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+
+# подключаем папку static — всё, что в ней лежит, будет доступно по /static/...
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # --- зависимость: открывает сессию с базой на время запроса, потом закрывает ---
 def get_db():
