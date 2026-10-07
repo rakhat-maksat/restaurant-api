@@ -62,6 +62,17 @@ def add_menu_item(item: MenuItemCreate, db: Session = Depends(get_db)):
     return new_item
 
 
+@app.delete("/menu/{item_id}")
+def delete_menu_item(item_id: int, db: Session = Depends(get_db)):
+    item = db.query(models.MenuItem).filter(models.MenuItem.id == item_id).first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Menu item not found.")
+
+    db.delete(item)
+    db.commit()
+    return {"status": "success", "message": f"Menu item #{item_id} deleted."}
+
+
 # --- ORDERS ---
 
 @app.post("/orders")
