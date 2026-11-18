@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from database import engine, SessionLocal, Base
@@ -24,9 +24,9 @@ def get_db():
 
 # --- схемы для входящих данных (что присылает клиент) ---
 class OrderCreate(BaseModel):
-    customer_name: str
+    customer_name: str = Field(min_length=1)
     item_id: int
-    quantity: int
+    quantity: int = Field(gt=0)
 
 class OrderStatusUpdate(BaseModel):
     status: str
