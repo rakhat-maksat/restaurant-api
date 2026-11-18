@@ -9,10 +9,12 @@ async function loadMenu() {
         const itemDiv = document.createElement('div');
         itemDiv.className = 'menu-item';
         itemDiv.innerHTML = `
-            <h3>${item.name}</h3>
-            <p>${item.description}</p>
+            <h3 class="name"></h3>
+            <p class="description"></p>
             <p class="price">$${item.price}</p>
         `;
+        itemDiv.querySelector('.name').textContent = item.name;
+        itemDiv.querySelector('.description').textContent = item.description;
         menuList.appendChild(itemDiv);
     });
 }
@@ -42,9 +44,19 @@ document.getElementById('order-form').addEventListener('submit', async function(
 
     if (response.ok) {
         const order = await response.json();
-        resultDiv.innerHTML = `<p>Заказ #${order.id} оформлен! Сумма: $${order.total_price}</p>`;
+        resultDiv.textContent = `Заказ #${order.id} оформлен! Сумма: $${order.total_price}`;
+        resultDiv.style.color = '';
     } else {
         const error = await response.json();
-        resultDiv.innerHTML = `<p style="color: red;">Ошибка: ${error.detail}</p>`;
+
+        let message;
+        if (Array.isArray(error.detail)) {
+            message = error.detail[0].msg;   // ошибка валидации (422)
+        } else {
+            message = error.detail;          // обычная ошибка (404 и т.д.)
+        }
+
+        resultDiv.textContent = `Ошибка: ${message}`;
+        resultDiv.style.color = 'red';
     }
 });

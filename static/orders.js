@@ -15,15 +15,21 @@ async function loadOrders() {
         orderDiv.className = 'order-item';
         orderDiv.innerHTML = `
             <p><strong>Заказ #${order.id}</strong></p>
-            <p>Клиент: ${order.customer_name}</p>
-            <p>Блюдо: ${order.item_name} x${order.quantity}</p>
+            <p>Клиент: <span class="customer"></span></p>
+            <p>Блюдо: <span class="item"></span> x${order.quantity}</p>
             <p>Сумма: $${order.total_price}</p>
-            <p>Статус: <span id="status-${order.id}" class="status-${order.status}">${order.status}</span></p>
+            <p>Статус: <span id="status-${order.id}" class="status"></span></p>
             <button onclick="updateStatus(${order.id}, 'cooking')">В готовке</button>
             <button onclick="updateStatus(${order.id}, 'delivered')">Доставлено</button>
             <button onclick="updateStatus(${order.id}, 'cancelled')">Отменить</button>
         `;
-        ordersList.appendChild(orderDiv);
+      const statusEl = orderDiv.querySelector('.status');
+      statusEl.textContent = order.status;
+      statusEl.className = 'status-' + order.status;
+      orderDiv.querySelector('.customer').textContent = order.customer_name;
+      orderDiv.querySelector('.item').textContent = order.item_name;
+      ordersList.appendChild(orderDiv);
+      ordersList.appendChild(orderDiv);
     });
 }
 
@@ -37,8 +43,10 @@ async function updateStatus(orderId, newStatus) {
     });
 
     if (response.ok) {
-        const updatedOrder = await response.json();
-        document.getElementById(`status-${orderId}`).textContent = updatedOrder.status;
+      const updatedOrder = await response.json();
+      const statusEl = document.getElementById(`status-${orderId}`);
+      statusEl.textContent = updatedOrder.status;
+      statusEl.className = 'status-' + updatedOrder.status;
     } else {
         alert('Не удалось обновить статус');
     }
