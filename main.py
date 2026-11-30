@@ -1,4 +1,6 @@
-from fastapi import FastAPI, HTTPException, Depends
+import os
+import secrets
+from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -21,6 +23,14 @@ def get_db():
         yield db
     finally:
         db.close()
+
+ADMIN_KEY = os.environ.get("ADMIN_KEY")
+
+def require_admin(x_admin_key: str = Header(default="")):
+    if not ADMIN_KEY or not secrets.compare_digest(
+        ADMIN_KEY.encode(), x_admin_key.encode()
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing admin key")
 
 # --- схемы для входящих данных (что присылает клиент) ---
 class OrderCreate(BaseModel):
@@ -49,7 +59,7 @@ def get_menu(db: Session = Depends(get_db)):
     return db.query(models.MenuItem).all()
 
 
-@app.post("/menu")
+@app.post("/menu", dependencies=[Depends(require_admin)])
 def add_menu_item(item: MenuItemCreate, db: Session = Depends(get_db)):
     new_item = models.MenuItem(
         name=item.name,
@@ -62,7 +72,7 @@ def add_menu_item(item: MenuItemCreate, db: Session = Depends(get_db)):
     return new_item
 
 
-@app.delete("/menu/{item_id}")
+@app.delete("/menu/{item_id}", dependencies=[Depends(require_admin)])
 def delete_menu_item(item_id: int, db: Session = Depends(get_db)):
     item = db.query(models.MenuItem).filter(models.MenuItem.id == item_id).first()
     if item is None:
@@ -100,12 +110,12 @@ def create_order(order: OrderCreate, db: Session = Depends(get_db)):
     return new_order
 
 
-@app.get("/orders")
+@app.get("/orders", dependencies=[Depends(require_admin)])
 def get_orders(db: Session = Depends(get_db)):
     return db.query(models.Order).all()
 
 
-@app.put("/orders/{order_id}/status")
+@app.put("/orders/{order_id}/status", dependencies=[Depends(require_admin)])
 def update_order_status(order_id: int, update: OrderStatusUpdate, db: Session = Depends(get_db)):
     order = db.query(models.Order).filter(models.Order.id == order_id).first()
     if order is None:
@@ -117,7 +127,7 @@ def update_order_status(order_id: int, update: OrderStatusUpdate, db: Session = 
     return order
 
 
-@app.delete("/orders/{order_id}")
+@app.delete("/orders/{order_id}", dependencies=[Depends(require_admin)])
 def delete_order(order_id: int, db: Session = Depends(get_db)):
     order = db.query(models.Order).filter(models.Order.id == order_id).first()
     if order is None:
