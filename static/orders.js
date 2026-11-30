@@ -1,5 +1,22 @@
+function getAdminKey() {
+    let key = sessionStorage.getItem('adminKey');
+    if (!key) {
+        key = prompt('Введите ключ администратора:');
+        if (key) sessionStorage.setItem('adminKey', key);
+    }
+    return key;
+}
+
 async function loadOrders() {
-    const response = await fetch('/orders');
+  const response = await fetch('/orders', {
+      headers: { 'X-Admin-Key': getAdminKey() }
+    });
+    if (response.status === 401) {
+      sessionStorage.removeItem('adminKey');
+      document.getElementById('orders-list').textContent =
+          'Неверный ключ администратора. Обновите страницу и введите ключ снова.';
+      return;
+    }
     const orders = await response.json();
 
     const ordersList = document.getElementById('orders-list');
@@ -29,7 +46,6 @@ async function loadOrders() {
       orderDiv.querySelector('.customer').textContent = order.customer_name;
       orderDiv.querySelector('.item').textContent = order.item_name;
       ordersList.appendChild(orderDiv);
-      ordersList.appendChild(orderDiv);
     });
 }
 
@@ -37,10 +53,17 @@ async function updateStatus(orderId, newStatus) {
     const response = await fetch(`/orders/${orderId}/status`, {
         method: 'PUT',
         headers: {
-            'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'X-Admin-Key': getAdminKey()
         },
         body: JSON.stringify({ status: newStatus })
     });
+
+  if (response.status === 401) {
+    sessionStorage.removeItem("adminKey");
+    alert('Неверный ключ администратора. Обновите страницу и введите ключ снова.');
+    return;
+  }
 
     if (response.ok) {
       const updatedOrder = await response.json();
