@@ -1,15 +1,17 @@
 # Restaurant API
 
-A restaurant ordering system built with **FastAPI**, **SQLAlchemy** and **SQLite**, with a simple web interface in plain HTML/CSS/JavaScript.
+A restaurant ordering system built with **FastAPI**, **SQLAlchemy** and **PostgreSQL**, with a simple web interface in plain HTML/CSS/JavaScript.
 
 Customers can browse the menu and place an order. Staff can view all orders and update their status.
 
 ## Features
 
 - REST API with full CRUD (GET, POST, PUT, DELETE)
-- Menu and orders stored in a database (SQLite via SQLAlchemy)
+- Menu and orders stored in PostgreSQL (via SQLAlchemy)
 - Request validation with Pydantic
 - Total price calculated on the server from the menu price
+- Admin endpoints protected by an API key
+- XSS-safe rendering of user input on the frontend
 - Customer page: menu + order form
 - Staff page: list of orders with status buttons (cooking / delivered / cancelled)
 - Interactive API docs (Swagger UI) generated automatically
@@ -18,7 +20,7 @@ Customers can browse the menu and place an order. Staff can view all orders and 
 
 - Python 3
 - FastAPI + Uvicorn
-- SQLAlchemy (SQLite)
+- SQLAlchemy + PostgreSQL (Neon)
 - Pydantic
 - HTML, CSS, vanilla JavaScript (`fetch`)
 
@@ -52,11 +54,15 @@ source venv/bin/activate
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Run the server
+# 4. Set environment variables
+export DATABASE_URL="postgresql://user:password@host/dbname?sslmode=require"
+export ADMIN_KEY="choose-a-secret-key"
+
+# 5. Run the server
 uvicorn main:app --reload
 ```
 
-The database file `restaurant.db` is created automatically on first run. The menu starts empty, so add dishes via `POST /menu` in the API docs.
+You need a PostgreSQL database (a free [Neon](https://neon.com) project works well). Tables are created automatically on first run. The menu starts empty, so add dishes via `POST /menu` (see below).
 
 Then open:
 
@@ -66,15 +72,15 @@ Then open:
 
 ## API endpoints
 
-| Method | Endpoint                  | Description                |
-|--------|---------------------------|----------------------------|
-| GET    | `/menu`                   | Get all menu items         |
-| POST   | `/menu`                   | Add a menu item            |
-| DELETE | `/menu/{item_id}`         | Delete a menu item         |
-| POST   | `/orders`                 | Create an order            |
-| GET    | `/orders`                 | Get all orders             |
-| PUT    | `/orders/{order_id}/status` | Update order status      |
-| DELETE | `/orders/{order_id}`      | Delete an order            |
+| Method | Endpoint                    | Description         | Admin key |
+|--------|-----------------------------|---------------------|-----------|
+| GET    | `/menu`                     | Get all menu items  | no        |
+| POST   | `/menu`                     | Add a menu item     | yes       |
+| DELETE | `/menu/{item_id}`           | Delete a menu item  | yes       |
+| POST   | `/orders`                   | Create an order     | no        |
+| GET    | `/orders`                   | Get all orders      | yes       |
+| PUT    | `/orders/{order_id}/status` | Update order status | yes       |
+| DELETE | `/orders/{order_id}`        | Delete an order     | yes       |
 
 Example request body for `POST /orders`:
 
@@ -86,19 +92,29 @@ Example request body for `POST /orders`:
 }
 ```
 
+Admin requests need the `X-Admin-Key` header:
+
+```bash
+curl http://127.0.0.1:8000/orders -H "X-Admin-Key: your-key"
+```
+
+The staff page (`orders.html`) asks for the key when opened.
+
 ## Known limitations
 
 This is a learning project. Currently:
 
-- There is no authentication: all endpoints are open
+- Admin access uses one shared API key (no user accounts or roles)
+- Customers cannot check the status of their own order yet
 - An order contains a single dish (no multi-item cart)
 - Input validation on the frontend is minimal
 
 ## Roadmap
 
-- [ ] Input validation (quantity > 0) and XSS-safe rendering
-- [ ] Admin protection for management endpoints
-- [ ] Migration from SQLite to PostgreSQL
+- [x] Input validation (quantity > 0) and XSS-safe rendering
+- [x] Admin protection for management endpoints
+- [x] Migration from SQLite to PostgreSQL
 - [ ] Deployment
+- [ ] Customers can track their own order
 - [ ] Multi-item orders (cart)
 - [ ] User registration, login and roles
