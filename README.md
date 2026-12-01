@@ -1,6 +1,8 @@
 # Restaurant API
 
-Live demo: https://restaurant-api-three-nu.vercel.app/static/index.html
+Live demo: https://restaurant-api-three-nu.vercel.app/
+
+> A demo with test data. The staff page is protected by an admin key.
 
 A restaurant ordering system built with **FastAPI**, **SQLAlchemy** and **PostgreSQL**, with a simple web interface in plain HTML/CSS/JavaScript.
 
@@ -17,6 +19,7 @@ Customers can browse the menu and place an order. Staff can view all orders and 
 - Customer page: menu + order form
 - Staff page: list of orders with status buttons (cooking / delivered / cancelled)
 - Interactive API docs (Swagger UI) generated automatically
+- Deployed on Vercel with a managed Neon database
 
 ## Tech stack
 
@@ -25,6 +28,7 @@ Customers can browse the menu and place an order. Staff can view all orders and 
 - SQLAlchemy + PostgreSQL (Neon)
 - Pydantic
 - HTML, CSS, vanilla JavaScript (`fetch`)
+- Hosting: Vercel (app) + Neon (database)
 
 ## Project structure
 
@@ -64,25 +68,36 @@ export ADMIN_KEY="choose-a-secret-key"
 uvicorn main:app --reload
 ```
 
-You need a PostgreSQL database (a free [Neon](https://neon.com) project works well). Tables are created automatically on first run. The menu starts empty, so add dishes via `POST /menu` (see below).
+You need a PostgreSQL database (a free [Neon](https://neon.com) project works well). Tables are created automatically on first run. The menu starts empty, so add dishes via `POST /menu` (it requires the `X-Admin-Key` header, see below).
 
 Then open:
 
-- Customer page: http://127.0.0.1:8000/static/index.html
+- Customer page: http://127.0.0.1:8000/
 - Staff page: http://127.0.0.1:8000/static/orders.html
 - API docs: http://127.0.0.1:8000/docs
 
+## Deployment
+
+The app is deployed on [Vercel](https://vercel.com) and uses a [Neon](https://neon.com) PostgreSQL database.
+
+Set these environment variables in the Vercel project settings:
+
+- `DATABASE_URL`: PostgreSQL connection string (use the pooled connection string for serverless)
+- `ADMIN_KEY`: secret key for admin endpoints
+
 ## API endpoints
 
-| Method | Endpoint                    | Description         | Admin key |
-|--------|-----------------------------|---------------------|-----------|
-| GET    | `/menu`                     | Get all menu items  | no        |
-| POST   | `/menu`                     | Add a menu item     | yes       |
-| DELETE | `/menu/{item_id}`           | Delete a menu item  | yes       |
-| POST   | `/orders`                   | Create an order     | no        |
-| GET    | `/orders`                   | Get all orders      | yes       |
-| PUT    | `/orders/{order_id}/status` | Update order status | yes       |
-| DELETE | `/orders/{order_id}`        | Delete an order     | yes       |
+| Method | Endpoint                    | Description                   | Admin key |
+|--------|-----------------------------|-------------------------------|-----------|
+| GET    | `/`                         | Redirect to the customer page | no        |
+| GET    | `/health`                   | Health check                  | no        |
+| GET    | `/menu`                     | Get all menu items            | no        |
+| POST   | `/menu`                     | Add a menu item               | yes       |
+| DELETE | `/menu/{item_id}`           | Delete a menu item            | yes       |
+| POST   | `/orders`                   | Create an order               | no        |
+| GET    | `/orders`                   | Get all orders                | yes       |
+| PUT    | `/orders/{order_id}/status` | Update order status           | yes       |
+| DELETE | `/orders/{order_id}`        | Delete an order               | yes       |
 
 Example request body for `POST /orders`:
 
@@ -107,6 +122,7 @@ The staff page (`orders.html`) asks for the key when opened.
 This is a learning project. Currently:
 
 - Admin access uses one shared API key (no user accounts or roles)
+- `POST /orders` is public, so anyone can create orders (no rate limiting)
 - Customers cannot check the status of their own order yet
 - An order contains a single dish (no multi-item cart)
 - Input validation on the frontend is minimal
@@ -116,7 +132,7 @@ This is a learning project. Currently:
 - [x] Input validation (quantity > 0) and XSS-safe rendering
 - [x] Admin protection for management endpoints
 - [x] Migration from SQLite to PostgreSQL
-- [x] Deployment
+- [x] Deployment (Vercel + Neon)
 - [ ] Customers can track their own order
 - [ ] Multi-item orders (cart)
 - [ ] User registration, login and roles
