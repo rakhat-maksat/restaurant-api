@@ -1,5 +1,7 @@
 # Restaurant API
 
+Live demo: https://restaurant-api-three-nu.vercel.app/static/index.html
+
 A restaurant ordering system built with **FastAPI**, **SQLAlchemy** and **PostgreSQL**, with a simple web interface in plain HTML/CSS/JavaScript.
 
 Customers can browse the menu and place an order. Staff can view all orders and update their status.
@@ -114,7 +116,7 @@ This is a learning project. Currently:
 - [x] Input validation (quantity > 0) and XSS-safe rendering
 - [x] Admin protection for management endpoints
 - [x] Migration from SQLite to PostgreSQL
-- [ ] Deployment
+- [x] Deployment
 - [ ] Customers can track their own order
 - [ ] Multi-item orders (cart)
 - [ ] User registration, login and roles
