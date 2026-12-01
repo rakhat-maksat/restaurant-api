@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from fastapi.responses import RedirectResponse
 
 from database import engine, SessionLocal, Base
 import models
@@ -49,7 +50,12 @@ class MenuItemCreate(BaseModel):
 
 @app.get("/")
 def root():
-    return {"message": "Restaurant API is running!"}
+    return RedirectResponse(url="/static/index.html")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 # --- MENU ---
